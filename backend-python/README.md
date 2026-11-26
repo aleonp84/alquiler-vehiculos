@@ -52,7 +52,7 @@ Los errores siempre responden `{"detail": "mensaje"}`.
 
 ## Reglas de negocio
 
-- **Disponibilidad:** un vehículo está disponible si `activo` y `cantidad > 0`. Cada respuesta incluye `disponible` y `nombre`.
+- **Disponibilidad:** un vehículo está disponible si `activo` y `cantidad > 0`. Cada respuesta incluye el campo calculado `disponible`.
 - **Reserva:** valida cliente y vehículo, calcula el costo (días × precio + extras, ISV 15 %), descuenta una unidad, crea alquiler, factura con detalle y pago simulado. Si algo falla, revierte.
 - **Alquiler finalizado o cancelado:** devuelve la unidad al inventario.
 - **Compras:** al registrarlas se suma `cantidad` al inventario del vehículo; al eliminarlas se resta.

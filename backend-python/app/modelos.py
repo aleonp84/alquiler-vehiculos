@@ -74,7 +74,7 @@ class Vehiculo(Entidad):
         return f"{self.marca} {self.modelo} {self.anio}"
 
     def a_dict(self) -> dict:
-        return {**super().a_dict(), "disponible": self.disponible, "nombre": self.nombre}
+        return {**super().a_dict(), "disponible": self.disponible}
 
 
 @dataclass
