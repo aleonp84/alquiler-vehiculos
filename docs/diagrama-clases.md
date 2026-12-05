@@ -123,9 +123,18 @@ classDiagram
         +codigo = 400
         +mensaje: str
     }
-    class NoEncontrado { +codigo = 404 }
-    class NoAutorizado { +codigo = 401 }
-    class Conflicto { +codigo = 409 }
+    class NoEncontrado {
+        +codigo = 404
+    }
+    class NoAutorizado {
+        +codigo = 401
+    }
+    class Conflicto {
+        +codigo = 409
+    }
+    class ServicioNoDisponible {
+        +codigo = 503
+    }
     Entidad <|-- Cuenta
     Cuenta <|-- Usuario
     Cuenta <|-- Cliente
@@ -145,6 +154,7 @@ classDiagram
     ErrorNegocio <|-- NoEncontrado
     ErrorNegocio <|-- NoAutorizado
     ErrorNegocio <|-- Conflicto
+    ErrorNegocio <|-- ServicioNoDisponible
 ```
 
 ![Diagrama de clases del backend](img/backend.png)
@@ -154,7 +164,8 @@ classDiagram
 | `app/modelos.py` | `Entidad`, `Cuenta`, `Usuario`, `Cliente`, `Vehiculo`, `Extra`, `LineaFactura`, `Cotizacion` |
 | `app/repositorios.py` | `Repositorio`, `RepositorioVehiculos`, `RepositorioConfiguracion` |
 | `app/servicios.py` | `ServicioAuth`, `ServicioCatalogo`, `ServicioFacturacion`, `ServicioAlquileres`, `ServicioInventario` |
-| `app/errores.py` | `ErrorNegocio`, `NoEncontrado`, `NoAutorizado`, `Conflicto` |
+| `app/errores.py` | `ErrorNegocio`, `NoEncontrado`, `NoAutorizado`, `Conflicto`, `ServicioNoDisponible`; traducción de mensajes de validación |
+| `app/seguridad.py` | Funciones `cifrar`, `verificar`, `cifrar_clave` (hash PBKDF2-SHA256 de contraseñas) |
 | `app/config.py` | `Configuracion` |
 | `app/esquemas.py` | Esquemas de validación de Pydantic (`Login`, `Reserva`, `VehiculoNuevo`, etc.) |
 

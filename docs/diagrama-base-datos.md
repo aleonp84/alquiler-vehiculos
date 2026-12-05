@@ -135,3 +135,4 @@ erDiagram
 - **Borrado en cascada:** al eliminar un alquiler se eliminan sus extras, facturas y pagos; al eliminar una factura se elimina su detalle.
 - **Valores permitidos:** `rol` (admin, empleado), `estado` del alquiler (activo, finalizado, cancelado), `metodo` de pago (tarjeta, efectivo, transferencia) y `estado` del pago (aprobado, pendiente, anulado).
 - **Seguridad:** todas las tablas tienen Row Level Security activado; solo el backend, con la clave secreta, puede leer y escribir.
+- **Contraseñas:** la columna `clave` de `usuarios` y `clientes` guarda un hash PBKDF2-SHA256 con sal (`pbkdf2_sha256$iteraciones$sal$hash`), nunca la contraseña en texto plano.

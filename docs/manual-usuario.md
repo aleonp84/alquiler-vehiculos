@@ -36,7 +36,7 @@ Antes de usar cualquiera de los dos, el backend debe estar encendido (ver [cómo
 ### 1.4 Reservar y obtener la factura
 
 1. Pulse **Reservar** en un vehículo disponible.
-2. Elija la fecha de inicio y la de devolución, los extras y el método de pago (tarjeta, efectivo o transferencia).
+2. Elija la fecha de inicio (desde hoy) y la de devolución, los extras y el método de pago (tarjeta, efectivo o transferencia).
 3. Revise el desglose y pulse **Confirmar reserva**.
 4. Se muestra la factura con número, fecha, datos del cliente, detalle, subtotal, impuesto y total.
 5. Pulse **Imprimir factura** para imprimirla o guardarla como PDF desde el navegador.

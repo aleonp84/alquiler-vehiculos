@@ -24,6 +24,10 @@ class Factura extends Entidad {
     get alquilerId() {
         return this.alquiler_id;
     }
+
+    get porcentaje() {
+        return this.subtotal ? Math.round(this.impuesto / this.subtotal * 100) : 0;
+    }
 }
 
 class Calculadora {

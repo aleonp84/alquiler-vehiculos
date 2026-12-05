@@ -94,7 +94,7 @@ const Vistas = Object.freeze({
         + "</section>",
 
     factura: (factura, porcentaje) =>
-        '<section class="estrecho"><div class="encabezado no-imprimir"><h1>Reserva confirmada</h1><div class="botones"><button class="boton primario" data-accion="imprimir">Imprimir factura</button><a class="boton" href="#reservas">Mis reservas</a></div></div>'
+        '<section class="estrecho"><div class="encabezado no-imprimir"><h1>Factura ' + escapar(factura.numero) + '</h1><div class="botones"><button class="boton primario" data-accion="imprimir">Imprimir factura</button><a class="boton" href="#reservas">Mis reservas</a></div></div>'
         + '<article class="tarjeta factura"><div class="factura-cabecera"><div><span class="logo">RC</span><h2>RentaCar Honduras</h2><small>Alquiler de vehículos · Tegucigalpa, Honduras</small></div>'
         + '<div class="derecha"><h2>FACTURA</h2><strong>' + escapar(factura.numero) + "</strong><br><small>Fecha: " + escapar(factura.fecha) + "</small></div></div>"
         + '<div class="factura-cliente"><small>Cliente</small><strong>' + escapar(factura.datos_cliente.nombre) + "</strong><span>Identidad: " + escapar(factura.datos_cliente.identidad) + " · Tel.: " + escapar(factura.datos_cliente.telefono) + " · " + escapar(factura.datos_cliente.correo) + "</span></div>"

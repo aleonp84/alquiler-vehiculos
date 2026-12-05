@@ -146,6 +146,9 @@ class App {
     async #verCalculadora(id) {
         await this.#cargarVehiculos();
         const seleccionado = this.#buscar(id) ?? this.#vehiculos[0];
+        if (!seleccionado) {
+            return this.#pintar(Vistas.error("No hay vehículos registrados todavía"));
+        }
         this.#pintar(Vistas.calculadora(this.#vehiculos, this.#calculadora.extras, seleccionado.id));
         this.#vivos.calculadora(this.#leer(this.#vista.querySelector('[data-vivo="calculadora"]')));
     }
@@ -169,7 +172,7 @@ class App {
         if (factura.cliente_id !== this.#sesion.cliente.id) {
             throw new ErrorApi("Esta factura pertenece a otro cliente");
         }
-        this.#pintar(Vistas.factura(factura, this.#calculadora.porcentaje));
+        this.#pintar(Vistas.factura(factura, factura.porcentaje));
     }
 
     #abrirReserva(id, extras, dias) {
@@ -221,10 +224,17 @@ class App {
                 return;
             }
             const error = formulario.querySelector(".error");
+            const boton = formulario.querySelector("button:not([type=button])");
+            if (boton?.disabled) {
+                return;
+            }
+            boton && (boton.disabled = true);
             try {
                 await this.#formularios[formulario.dataset.formulario](this.#leer(formulario));
             } catch (fallo) {
-                error.textContent = fallo.message;
+                error && (error.textContent = fallo.message);
+            } finally {
+                boton && (boton.disabled = false);
             }
         });
 
