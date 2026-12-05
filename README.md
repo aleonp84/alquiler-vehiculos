@@ -19,7 +19,7 @@ Los portales nunca acceden a la base de datos: todo pasa por la API en formato J
 
 ## Cómo ejecutar
 
-**Forma rápida (Windows):** con Python y PHP instalados y el archivo `backend-python/.env` creado, haga doble clic en `iniciar.bat`. La primera vez instala las dependencias; luego abre los tres servidores y los portales en el navegador.
+**Forma rápida (Windows):** con Python y PHP instalados y el archivo `backend-python/.env` creado, haga doble clic en `iniciar.bat`. La primera vez instala las dependencias; luego abre los tres servidores y los portales en el navegador. Para encender cada parte por separado use `1-backend.bat`, `2-portal-administrativo.bat` y `3-portal-cliente.bat` (el backend primero).
 
 Cada parte va en su propia terminal y las tres deben quedar abiertas. Encienda primero el backend, porque los portales dependen de él.
 
