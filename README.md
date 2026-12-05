@@ -55,6 +55,16 @@ php -S 127.0.0.1:8080 -t portal-php
 
 En Windows, en PowerShell use `.\.venv\Scripts\python.exe` y `copy .env.example .env`. Si `py` no existe, use `python`.
 
+## Datos de prueba
+
+Con el backend encendido, desde `backend-python/` ejecute:
+
+```bash
+.venv/Scripts/python.exe poblar_datos.py
+```
+
+Crea usuarios, clientes (clave `cliente123`), compras de inventario y reservas con distintos estados y métodos de pago. Se puede ejecutar varias veces: lo que ya existe se omite.
+
 ## Cuentas de prueba
 
 | Portal | Usuario | Clave |
