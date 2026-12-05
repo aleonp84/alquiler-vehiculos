@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import configuracion
-from app.errores import ErrorNegocio
+from app.errores import ErrorNegocio, describir
 from app.rutas import routers
 
 app = FastAPI(title="RentaCar API", version="1.0.0", description="Backend REST del sistema de alquiler de vehículos")
@@ -27,7 +27,7 @@ def manejar_error_negocio(_: Request, error: ErrorNegocio) -> JSONResponse:
 
 @app.exception_handler(RequestValidationError)
 def manejar_validacion(_: Request, error: RequestValidationError) -> JSONResponse:
-    mensajes = map(lambda e: f"{'.'.join(map(str, e['loc'][1:])) or 'datos'}: {e['msg']}", error.errors())
+    mensajes = map(describir, error.errors())
     return JSONResponse(status_code=422, content={"detail": "; ".join(mensajes)})
 
 

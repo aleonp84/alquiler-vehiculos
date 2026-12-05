@@ -141,7 +141,7 @@ alter table factura_detalle enable row level security;
 alter table pagos enable row level security;
 alter table compras enable row level security;
 
--- Datos iniciales
+-- Datos iniciales (las claves demo se cifran con PBKDF2 en el primer inicio de sesión)
 insert into configuracion (clave, valor) values ('impuesto', '0.15');
 
 insert into usuarios (nombre, usuario, clave, rol) values

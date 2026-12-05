@@ -27,6 +27,8 @@ La clave va en `SUPABASE_KEY` (Supabase → Project Settings → API Keys → **
 | `app/modelos.py` | Clases de dominio (POO): `Entidad` → `Cuenta` → `Usuario`/`Cliente`, `Vehiculo`, `Extra`, `LineaFactura`, `Cotizacion` |
 | `app/funcional.py` | Funciones puras, `lambda`, orden superior, `map`/`filter`/`reduce`, `componer` |
 | `app/esquemas.py` | Validación de entrada (Pydantic) |
+| `app/seguridad.py` | Hash de contraseñas PBKDF2-SHA256 con sal |
+| `app/errores.py` | Excepciones de negocio y mensajes de validación en español |
 | `app/repositorios.py` | Acceso a Supabase: `Repositorio` genérico y subclases |
 | `app/servicios.py` | Lógica de negocio: login, catálogo, reservas, facturación, inventario |
 | `app/rutas/` | Endpoints; `crud.py` es una fábrica de routers CRUD (función de orden superior) |
@@ -48,13 +50,15 @@ La clave va en `SUPABASE_KEY` (Supabase → Project Settings → API Keys → **
 | Pagos | `GET/POST /pagos`, `GET/PUT/DELETE /pagos/{id}` |
 | Compras | `GET/POST /compras`, `GET/PUT/DELETE /compras/{id}` |
 
-Los errores siempre responden `{"detail": "mensaje"}`.
+Los errores siempre responden `{"detail": "mensaje"}` (400, 401, 404, 409, 422 o 503 si la base de datos no responde).
 
 ## Reglas de negocio
 
 - **Disponibilidad:** un vehículo está disponible si `activo` y `cantidad > 0`. Cada respuesta incluye el campo calculado `disponible`.
-- **Reserva:** valida cliente y vehículo, calcula el costo (días × precio + extras, ISV 15 %), descuenta una unidad, crea alquiler, factura con detalle y pago simulado. Si algo falla, revierte.
-- **Alquiler finalizado o cancelado:** devuelve la unidad al inventario.
+- **Reserva:** la fecha de retiro no puede ser anterior a hoy; valida cliente y vehículo, calcula el costo (días × precio + extras, ISV 15 %), descuenta una unidad, crea alquiler, factura con detalle y pago simulado. Si algo falla, revierte.
+- **Alquiler finalizado o cancelado:** devuelve la unidad al inventario. Reactivarlo vuelve a descontarla (solo si el vehículo está activo).
+- **Pagos:** si se indica `factura_id`, debe pertenecer al mismo alquiler.
+- **Contraseñas:** se guardan con hash PBKDF2-SHA256 y sal aleatoria; nunca se devuelven. Las claves antiguas en texto plano se cifran automáticamente en el siguiente inicio de sesión.
 - **Compras:** al registrarlas se suma `cantidad` al inventario del vehículo; al eliminarlas se resta.
 - **Factura:** número `F-000001`, fecha, cliente, detalle, subtotal, impuesto y total.
 

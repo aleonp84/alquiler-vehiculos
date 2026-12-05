@@ -3,10 +3,11 @@
 
 from functools import reduce
 
+from httpx import HTTPError
 from postgrest.exceptions import APIError
 
 from app.db import cliente_db
-from app.errores import Conflicto, ErrorNegocio, NoEncontrado
+from app.errores import Conflicto, ErrorNegocio, NoEncontrado, ServicioNoDisponible
 from app.funcional import preparar
 
 
@@ -32,6 +33,8 @@ class Repositorio:
             if error.code == "23514":
                 raise ErrorNegocio("Los datos no cumplen las reglas del sistema") from error
             raise ErrorNegocio(error.message or "Error en la base de datos") from error
+        except HTTPError as error:
+            raise ServicioNoDisponible("No se pudo conectar con la base de datos") from error
 
     def listar(self, **filtros) -> list[dict]:
         consulta = reduce(lambda c, par: c.eq(*par), filtros.items(), self._consulta.select(self._columnas))
@@ -77,6 +80,8 @@ class RepositorioVehiculos(Repositorio):
             resultado = cliente_db().rpc("ajustar_inventario", {"p_vehiculo": vehiculo_id, "p_delta": delta}).execute()
         except APIError as error:
             raise Conflicto("No hay unidades suficientes en inventario") from error
+        except HTTPError as error:
+            raise ServicioNoDisponible("No se pudo conectar con la base de datos") from error
         if resultado.data is None:
             raise NoEncontrado(f"Vehículo {vehiculo_id} no existe")
         return resultado.data

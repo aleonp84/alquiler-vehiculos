@@ -4,8 +4,9 @@
 from app import repositorios as repo
 from app.errores import Conflicto, ErrorNegocio, NoAutorizado
 from app.esquemas import Cotizar, Login, Reserva
-from app.funcional import dias_entre, filtrar_vehiculos, indexar, sin_campos
+from app.funcional import dias_entre, filtrar_vehiculos, indexar, redondear, sin_campos
 from app.modelos import Cliente, Cotizacion, Extra, LineaFactura, Usuario, Vehiculo
+from app.seguridad import cifrar, esta_cifrada
 
 ocultar_clave = sin_campos("clave")
 
@@ -37,19 +38,23 @@ def formato_compra(fila: dict) -> dict:
     return {
         **sin_campos("vehiculos")(fila),
         "vehiculo": nombre_vehiculo(fila.get("vehiculos")),
-        "total": round(fila["cantidad"] * float(fila["costo_unitario"]), 2),
+        "total": redondear(fila["cantidad"] * float(fila["costo_unitario"])),
     }
 
 
 class ServicioAuth:
     def ingresar(self, datos: Login) -> dict:
         if datos.tipo == "admin":
-            fila, clase = repo.usuarios.buscar(usuario=datos.usuario), Usuario
+            repositorio, clase = repo.usuarios, Usuario
+            fila = repositorio.buscar(usuario=datos.usuario.strip())
         else:
-            fila, clase = repo.clientes.buscar(correo=datos.usuario.strip().lower()), Cliente
+            repositorio, clase = repo.clientes, Cliente
+            fila = repositorio.buscar(correo=datos.usuario.strip().lower())
         cuenta = clase.desde_dict(fila) if fila else None
         if cuenta is None or not cuenta.verificar_clave(datos.clave):
             raise NoAutorizado("Usuario o contraseña incorrectos")
+        if not esta_cifrada(cuenta.clave):
+            repositorio.actualizar(cuenta.id, {"clave": cifrar(datos.clave)})
         return cuenta.publico()
 
 
@@ -142,14 +147,18 @@ class ServicioAlquileres:
                               "monto": cotizacion.total, "metodo": datos.metodo_pago})
             return factura
         except Exception:
-            if alquiler:
-                repo.alquileres.eliminar(alquiler["id"])
-            repo.vehiculos.ajustar_inventario(vehiculo.id, 1)
+            try:
+                if alquiler:
+                    repo.alquileres.eliminar(alquiler["id"])
+            finally:
+                repo.vehiculos.ajustar_inventario(vehiculo.id, 1)
             raise
 
     def cambiar_estado(self, id: int, estado: str | None) -> dict:
         actual = repo.alquileres.obtener(id)
         if estado and estado != actual["estado"]:
+            if estado == self.ACTIVO and not self._catalogo.vehiculo(actual["vehiculo_id"]).activo:
+                raise Conflicto("El vehículo está fuera de servicio; no se puede reactivar el alquiler")
             if actual["estado"] == self.ACTIVO:
                 repo.vehiculos.ajustar_inventario(actual["vehiculo_id"], 1)
             elif estado == self.ACTIVO:
@@ -185,8 +194,22 @@ class ServicioInventario:
     def eliminar(self, id: int) -> dict:
         compra = repo.compras.obtener(id)
         repo.vehiculos.ajustar_inventario(compra["vehiculo_id"], -compra["cantidad"])
-        repo.compras.eliminar(id)
+        try:
+            repo.compras.eliminar(id)
+        except Exception:
+            repo.vehiculos.ajustar_inventario(compra["vehiculo_id"], compra["cantidad"])
+            raise
         return formato_compra(compra)
+
+
+def validar_pago(datos: dict) -> dict:
+    if datos.get("factura_id") is not None:
+        factura = repo.facturas.obtener(datos["factura_id"])
+        if factura["alquiler_id"] != datos["alquiler_id"]:
+            raise ErrorNegocio("La factura no pertenece a ese alquiler")
+    elif "alquiler_id" in datos:
+        repo.alquileres.obtener(datos["alquiler_id"])
+    return datos
 
 
 auth = ServicioAuth()

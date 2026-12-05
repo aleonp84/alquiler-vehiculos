@@ -5,6 +5,7 @@ from dataclasses import asdict, dataclass, field, fields
 from functools import reduce
 
 from app.funcional import redondear
+from app.seguridad import verificar
 
 
 @dataclass
@@ -27,7 +28,7 @@ class Cuenta(Entidad):
     activo: bool = True
 
     def verificar_clave(self, clave: str) -> bool:
-        return self.activo and self.clave == clave
+        return self.activo and verificar(clave, self.clave)
 
     def publico(self) -> dict:
         return {k: v for k, v in self.a_dict().items() if k != "clave"}

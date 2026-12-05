@@ -105,6 +105,12 @@ class Reserva(Cotizar):
     cliente_id: int
     metodo_pago: MetodoPago = "efectivo"
 
+    @model_validator(mode="after")
+    def validar_inicio(self):
+        if self.fecha_inicio < date.today():
+            raise ValueError("La fecha de retiro no puede ser anterior a hoy")
+        return self
+
 
 class AlquilerCambios(Esquema):
     estado: Literal["activo", "finalizado", "cancelado"] | None = None
