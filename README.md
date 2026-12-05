@@ -79,5 +79,5 @@ En Windows, en PowerShell use `.\.venv\Scripts\python.exe` y `copy .env.example 
 | Integrante | Módulo |
 | --- | --- |
 | Reinaldo Ernesto Rojas Castellanos | Backend REST (Python) |
-| Joel (completar apellido) | Portal administrativo (PHP) |
-| (completar nombre) | Portal del cliente (JavaScript) |
+| Joel fernando izaguirre | Portal administrativo (PHP) |
+| Angel Leonardo Sanchez | Portal del cliente (JavaScript) |
