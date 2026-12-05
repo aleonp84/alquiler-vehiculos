@@ -84,6 +84,19 @@ classDiagram
     class RepositorioConfiguracion {
         +valor(clave, defecto) str
     }
+    class RepositorioAlquileres {
+        +vencidos(hoy) list
+        +cambiar_estado_si(id, actual, nuevo) bool
+    }
+    class RepositorioPagos {
+        +cambiar_estados(alquiler_id, actuales, nuevo) list
+    }
+    class ServicioPagos {
+        +saldo(alquiler, excluir) float
+        +crear(datos) dict
+        +actualizar(id, datos) dict
+        +eliminar(id) dict
+    }
     class ServicioAuth {
         +ingresar(datos) dict
     }
@@ -143,6 +156,9 @@ classDiagram
     Cotizacion *-- LineaFactura
     Repositorio <|-- RepositorioVehiculos
     Repositorio <|-- RepositorioConfiguracion
+    Repositorio <|-- RepositorioAlquileres
+    Repositorio <|-- RepositorioPagos
+    ServicioPagos ..> RepositorioPagos
     ServicioAlquileres o-- ServicioCatalogo
     ServicioAlquileres o-- ServicioFacturacion
     ServicioCatalogo ..> Cotizacion : crea
@@ -162,8 +178,8 @@ classDiagram
 | Archivo | Clases |
 | --- | --- |
 | `app/modelos.py` | `Entidad`, `Cuenta`, `Usuario`, `Cliente`, `Vehiculo`, `Extra`, `LineaFactura`, `Cotizacion` |
-| `app/repositorios.py` | `Repositorio`, `RepositorioVehiculos`, `RepositorioConfiguracion` |
-| `app/servicios.py` | `ServicioAuth`, `ServicioCatalogo`, `ServicioFacturacion`, `ServicioAlquileres`, `ServicioInventario` |
+| `app/repositorios.py` | `Repositorio`, `RepositorioVehiculos`, `RepositorioConfiguracion`, `RepositorioAlquileres`, `RepositorioPagos` |
+| `app/servicios.py` | `ServicioAuth`, `ServicioCatalogo`, `ServicioFacturacion`, `ServicioAlquileres`, `ServicioInventario`, `ServicioPagos`; función `finalizar_vencidos` |
 | `app/errores.py` | `ErrorNegocio`, `NoEncontrado`, `NoAutorizado`, `Conflicto`, `ServicioNoDisponible`; traducción de mensajes de validación |
 | `app/seguridad.py` | Funciones `cifrar`, `verificar`, `cifrar_clave` (hash PBKDF2-SHA256 de contraseñas) |
 | `app/config.py` | `Configuracion` |

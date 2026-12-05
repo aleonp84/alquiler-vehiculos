@@ -1,6 +1,7 @@
 # Nombre: Reinaldo Ernesto Rojas Castellanos
 # No. de cuenta: 20241001110
 
+from datetime import date
 from functools import reduce
 
 from httpx import HTTPError
@@ -96,14 +97,34 @@ class RepositorioConfiguracion(Repositorio):
         return fila[0]["valor"] if fila else defecto
 
 
+class RepositorioAlquileres(Repositorio):
+    def __init__(self):
+        super().__init__("alquileres", "Alquiler", "*, vehiculos(marca, modelo, anio), clientes(nombre), "
+                                                   "alquiler_extras(extra_id, precio_dia, extras(clave, nombre))")
+
+    def vencidos(self, hoy: date) -> list[dict]:
+        return self._ejecutar(self._consulta.select("id, vehiculo_id").eq("estado", "activo").lt("fecha_fin", hoy.isoformat()))
+
+    def cambiar_estado_si(self, id: int, actual: str, nuevo: str) -> bool:
+        return bool(self._ejecutar(self._consulta.update({"estado": nuevo}).eq("id", id).eq("estado", actual)))
+
+
+class RepositorioPagos(Repositorio):
+    def __init__(self):
+        super().__init__("pagos", "Pago")
+
+    def cambiar_estados(self, alquiler_id: int, actuales: list[str], nuevo: str) -> list[dict]:
+        return self._ejecutar(self._consulta.update({"estado": nuevo}).eq("alquiler_id", alquiler_id).in_("estado", actuales))
+
+
 usuarios = Repositorio("usuarios", "Usuario")
 clientes = Repositorio("clientes", "Cliente")
 vehiculos = RepositorioVehiculos()
 extras = Repositorio("extras", "Extra")
 configuracion = RepositorioConfiguracion()
-alquileres = Repositorio("alquileres", "Alquiler", "*, vehiculos(marca, modelo, anio), clientes(nombre), alquiler_extras(extra_id, precio_dia, extras(clave, nombre))")
+alquileres = RepositorioAlquileres()
 alquiler_extras = Repositorio("alquiler_extras", "Extra del alquiler")
 facturas = Repositorio("facturas", "Factura", "*, factura_detalle(id, descripcion,cantidad, precio, importe), clientes(nombre, identidad, telefono, correo)")
 detalle_factura = Repositorio("factura_detalle", "Detalle de factura")
-pagos = Repositorio("pagos", "Pago")
+pagos = RepositorioPagos()
 compras = Repositorio("compras", "Compra", "*, vehiculos(marca, modelo, anio)")

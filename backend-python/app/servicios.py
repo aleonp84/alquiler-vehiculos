@@ -1,14 +1,24 @@
 # Nombre: Reinaldo Ernesto Rojas Castellanos
 # No. de cuenta: 20241001110
 
+from datetime import date
+
 from app import repositorios as repo
 from app.errores import Conflicto, ErrorNegocio, NoAutorizado
 from app.esquemas import Cotizar, Login, Reserva
-from app.funcional import dias_entre, filtrar_vehiculos, indexar, redondear, sin_campos
+from app.funcional import dias_entre, filtrar_vehiculos, indexar, redondear, sin_campos, sumar
 from app.modelos import Cliente, Cotizacion, Extra, LineaFactura, Usuario, Vehiculo
 from app.seguridad import cifrar, esta_cifrada
 
 ocultar_clave = sin_campos("clave")
+PAGOS_VIGENTES = ["aprobado", "pendiente"]
+
+
+def finalizar_vencidos() -> int:
+    finalizados = [a for a in repo.alquileres.vencidos(date.today())
+                   if repo.alquileres.cambiar_estado_si(a["id"], "activo", "finalizado")]
+    list(map(lambda a: repo.vehiculos.ajustar_inventario(a["vehiculo_id"], 1), finalizados))
+    return len(finalizados)
 
 
 def nombre_vehiculo(datos: dict | None) -> str:
@@ -66,10 +76,12 @@ class ServicioCatalogo:
         return list(map(Extra.desde_dict, repo.extras.listar()))
 
     def vehiculos(self, marca: str | None = None, anio: int | None = None, disponibles: bool = False) -> list[dict]:
+        finalizar_vencidos()
         todos = [Vehiculo.desde_dict(fila).a_dict() for fila in repo.vehiculos.listar()]
         return filtrar_vehiculos(todos, marca, anio, disponibles)
 
     def vehiculo(self, id: int) -> Vehiculo:
+        finalizar_vencidos()
         return Vehiculo.desde_dict(repo.vehiculos.obtener(id))
 
     def extras_elegidos(self, claves: list[str]) -> list[Extra]:
@@ -114,15 +126,18 @@ class ServicioFacturacion:
 
 class ServicioAlquileres:
     ACTIVO = "activo"
+    CANCELADO = "cancelado"
 
     def __init__(self, catalogo: ServicioCatalogo, facturacion: ServicioFacturacion):
         self._catalogo = catalogo
         self._facturacion = facturacion
 
     def listar(self, **filtros) -> list[dict]:
+        finalizar_vencidos()
         return list(map(formato_alquiler, repo.alquileres.listar(**filtros)))
 
     def obtener(self, id: int) -> dict:
+        finalizar_vencidos()
         return formato_alquiler(repo.alquileres.obtener(id))
 
     def reservar(self, datos: Reserva) -> dict:
@@ -159,15 +174,24 @@ class ServicioAlquileres:
         if estado and estado != actual["estado"]:
             if estado == self.ACTIVO and not self._catalogo.vehiculo(actual["vehiculo_id"]).activo:
                 raise Conflicto("El vehículo está fuera de servicio; no se puede reactivar el alquiler")
+            if estado == self.ACTIVO:
+                repo.vehiculos.ajustar_inventario(actual["vehiculo_id"], -1)
+            if not repo.alquileres.cambiar_estado_si(id, actual["estado"], estado):
+                if estado == self.ACTIVO:
+                    repo.vehiculos.ajustar_inventario(actual["vehiculo_id"], 1)
+                raise Conflicto("El alquiler cambió mientras se editaba; vuelva a intentarlo")
             if actual["estado"] == self.ACTIVO:
                 repo.vehiculos.ajustar_inventario(actual["vehiculo_id"], 1)
-            elif estado == self.ACTIVO:
-                repo.vehiculos.ajustar_inventario(actual["vehiculo_id"], -1)
-            repo.alquileres.actualizar(id, {"estado": estado})
+            if estado == self.CANCELADO:
+                repo.pagos.cambiar_estados(id, PAGOS_VIGENTES, "anulado")
+            elif actual["estado"] == self.CANCELADO:
+                repo.pagos.cambiar_estados(id, ["anulado"], "aprobado")
         return self.obtener(id)
 
     def eliminar(self, id: int) -> dict:
         actual = repo.alquileres.obtener(id)
+        if repo.facturas.buscar(alquiler_id=id) or repo.pagos.buscar(alquiler_id=id):
+            raise Conflicto("El alquiler tiene factura o pagos registrados; cancélelo en lugar de eliminarlo")
         repo.alquileres.eliminar(id)
         if actual["estado"] == self.ACTIVO:
             repo.vehiculos.ajustar_inventario(actual["vehiculo_id"], 1)
@@ -202,14 +226,44 @@ class ServicioInventario:
         return formato_compra(compra)
 
 
-def validar_pago(datos: dict) -> dict:
-    if datos.get("factura_id") is not None:
-        factura = repo.facturas.obtener(datos["factura_id"])
-        if factura["alquiler_id"] != datos["alquiler_id"]:
-            raise ErrorNegocio("La factura no pertenece a ese alquiler")
-    elif "alquiler_id" in datos:
-        repo.alquileres.obtener(datos["alquiler_id"])
-    return datos
+class ServicioPagos:
+    ANULADO = "anulado"
+
+    def listar(self) -> list[dict]:
+        return repo.pagos.listar()
+
+    def obtener(self, id: int) -> dict:
+        return repo.pagos.obtener(id)
+
+    def saldo(self, alquiler: dict, excluir: int | None = None) -> float:
+        vigentes = [p for p in repo.pagos.listar(alquiler_id=alquiler["id"])
+                    if p["estado"] in PAGOS_VIGENTES and p["id"] != excluir]
+        return redondear(float(alquiler["total"]) - sumar("monto", vigentes))
+
+    def _validar(self, alquiler: dict, monto: float, estado: str, excluir: int | None = None) -> None:
+        if estado == self.ANULADO:
+            return
+        if alquiler["estado"] == ServicioAlquileres.CANCELADO:
+            raise ErrorNegocio("El alquiler está cancelado; sus pagos solo pueden quedar anulados")
+        saldo = self.saldo(alquiler, excluir)
+        if redondear(monto) > saldo:
+            raise ErrorNegocio(f"El monto supera el saldo pendiente del alquiler (L {saldo:,.2f})")
+
+    def crear(self, datos: dict) -> dict:
+        alquiler = repo.alquileres.obtener(datos["alquiler_id"])
+        if datos.get("factura_id") is not None:
+            if repo.facturas.obtener(datos["factura_id"])["alquiler_id"] != alquiler["id"]:
+                raise ErrorNegocio("La factura no pertenece a ese alquiler")
+        self._validar(alquiler, datos["monto"], datos.get("estado", "aprobado"))
+        return repo.pagos.crear(datos)
+
+    def actualizar(self, id: int, datos: dict) -> dict:
+        nuevo = {**self.obtener(id), **datos}
+        self._validar(repo.alquileres.obtener(nuevo["alquiler_id"]), float(nuevo["monto"]), nuevo["estado"], excluir=id)
+        return repo.pagos.actualizar(id, datos)
+
+    def eliminar(self, id: int) -> dict:
+        return repo.pagos.eliminar(id)
 
 
 auth = ServicioAuth()
@@ -217,3 +271,4 @@ catalogo = ServicioCatalogo()
 facturacion = ServicioFacturacion()
 alquileres = ServicioAlquileres(catalogo, facturacion)
 inventario = ServicioInventario()
+pagos = ServicioPagos()

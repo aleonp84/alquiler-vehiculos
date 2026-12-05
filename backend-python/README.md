@@ -57,7 +57,10 @@ Los errores siempre responden `{"detail": "mensaje"}` (400, 401, 404, 409, 422 o
 - **Disponibilidad:** un vehículo está disponible si `activo` y `cantidad > 0`. Cada respuesta incluye el campo calculado `disponible`.
 - **Reserva:** la fecha de retiro no puede ser anterior a hoy; valida cliente y vehículo, calcula el costo (días × precio + extras, ISV 15 %), descuenta una unidad, crea alquiler, factura con detalle y pago simulado. Si algo falla, revierte.
 - **Alquiler finalizado o cancelado:** devuelve la unidad al inventario. Reactivarlo vuelve a descontarla (solo si el vehículo está activo).
-- **Pagos:** si se indica `factura_id`, debe pertenecer al mismo alquiler.
+- **Finalización automática:** un alquiler activo cuya fecha de devolución ya pasó se marca `finalizado` y devuelve la unidad al consultar vehículos o alquileres.
+- **Cancelación:** anula los pagos del alquiler (aprobados o pendientes); si se reactiva, vuelven a `aprobado`.
+- **Eliminar alquiler:** no se permite si tiene factura o pagos (409); se debe cancelar para conservar el historial contable.
+- **Pagos:** si se indica `factura_id`, debe pertenecer al mismo alquiler. La suma de pagos aprobados y pendientes no puede superar el total del alquiler, y un alquiler cancelado solo admite pagos anulados.
 - **Contraseñas:** se guardan con hash PBKDF2-SHA256 y sal aleatoria; nunca se devuelven. Las claves antiguas en texto plano se cifran automáticamente en el siguiente inicio de sesión.
 - **Compras:** al registrarlas se suma `cantidad` al inventario del vehículo; al eliminarlas se resta.
 - **Factura:** número `F-000001`, fecha, cliente, detalle, subtotal, impuesto y total.

@@ -5,7 +5,8 @@ from fastapi import APIRouter
 
 from app import repositorios as repo
 from app import servicios
-from app.esquemas import AlquilerCambios, CompraCambios, CompraNueva, FacturaCambios, FacturaNueva, Reserva
+from app.esquemas import (AlquilerCambios, CompraCambios, CompraNueva, FacturaCambios, FacturaNueva, PagoCambios,
+                          PagoNuevo, Reserva)
 
 router = APIRouter()
 
@@ -92,3 +93,28 @@ def actualizar_compra(id: int, datos: CompraCambios) -> dict:
 @router.delete("/compras/{id}", tags=["Compras"])
 def eliminar_compra(id: int) -> dict:
     return servicios.inventario.eliminar(id)
+
+
+@router.get("/pagos", tags=["Pagos"])
+def listar_pagos() -> list[dict]:
+    return servicios.pagos.listar()
+
+
+@router.get("/pagos/{id}", tags=["Pagos"])
+def obtener_pago(id: int) -> dict:
+    return servicios.pagos.obtener(id)
+
+
+@router.post("/pagos", status_code=201, tags=["Pagos"])
+def crear_pago(datos: PagoNuevo) -> dict:
+    return servicios.pagos.crear(datos.datos())
+
+
+@router.put("/pagos/{id}", tags=["Pagos"])
+def actualizar_pago(id: int, datos: PagoCambios) -> dict:
+    return servicios.pagos.actualizar(id, datos.datos())
+
+
+@router.delete("/pagos/{id}", tags=["Pagos"])
+def eliminar_pago(id: int) -> dict:
+    return servicios.pagos.eliminar(id)
